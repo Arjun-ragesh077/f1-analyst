@@ -2,7 +2,7 @@ import axios from 'axios'
 
 // Base URL of the FastAPI backend.
 // Set VITE_API_URL in a .env file for local/prod overrides.
-export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
+export const API_BASE_URL = import.meta.env.VITE_API_URL || 'https://f1-analyst.onrender.com'
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
