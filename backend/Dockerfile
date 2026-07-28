@@ -16,8 +16,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 
 # Railway (and most PaaS providers) inject $PORT at runtime.
-ENV PORT=8000
-EXPOSE 8000
+
+EXPOSE 8080
 
 # Use shell form so $PORT is expanded at container start.
 CMD uvicorn main:app --host 0.0.0.0 --port ${PORT}
