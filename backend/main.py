@@ -17,6 +17,7 @@ import os
 import logging
 from contextlib import asynccontextmanager
 from typing import List, Optional
+from openf1 import race_summary
 
 from fastapi import FastAPI, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
@@ -171,6 +172,50 @@ class CompareTeamsRequest(BaseModel):
 # ---------------------------------------------------------------------------
 # Health & root
 # ---------------------------------------------------------------------------
+
+
+@app.get("/api/latest-race")
+async def latest_race():
+    return await race_summary()
+
+
+@app.get("/api/analyze-latest-race")
+async def analyze_latest_race():
+    data = await race_summary()
+    session = data["session"][0] if data["session"] else {}
+    names = {
+        d.get("driver_number"): f'{d.get("full_name")} ({d.get("team_name")})'
+        for d in data["drivers"]
+    }
+
+    results = [
+        f'P{r.get("position")}: {names.get(r.get("driver_number"), r.get("driver_number"))}'
+        for r in data["results"]
+    ]
+    pits = [
+        f'{names.get(p.get("driver_number"), p.get("driver_number"))}: lap {p.get("lap_number")}, {p.get("pit_duration")}s'
+        for p in data["pit_stops"]
+    ]
+
+    summary = (
+        f'Race: {session.get("country_name")} ({session.get("location")}), '
+        f'{session.get("date_start")}\n\n'
+        f'Results:\n' + "\n".join(results[:22]) + "\n\n"
+        f'Pit stops:\n' + "\n".join(pits[:40])
+    )
+
+    try:
+        analysis = get_claude_response(
+            system_prompt=(
+                "You are an expert Formula 1 analyst. Using only the data "
+                "provided, summarise the race in 3-5 short paragraphs."
+            ),
+            user_message=summary,
+        )
+    except GeminiAPIError as e:
+        raise HTTPException(status_code=502, detail=str(e))
+
+    return {"race": session.get("location"), "analysis": analysis}
 
 
 @app.get("/")
